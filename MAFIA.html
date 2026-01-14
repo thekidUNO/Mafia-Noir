@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mafia Noir Storyteller</title>
+    <style>
+        :root {
+            --bg: #0d0d0d;
+            --card-bg: #1a1a1a;
+            --primary: #ff3b3b;
+            --mafia: #ff4d4d;
+            --doctor: #4cc9f0;
+            --detective: #ffd166;
+            --veteran: #06d6a0;
+            --jester: #ef476f;
+            --villager: #888;
+            --text: #e0e0e0;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: radial-gradient(circle at center, #1b1b1b 0%, #050505 100%);
+            color: var(--text);
+        }
+
+        .container { max-width: 1000px; margin: 40px auto; padding: 20px; }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            color: var(--primary);
+            margin-bottom: 40px;
+            border-bottom: 2px solid var(--primary);
+            display: inline-block;
+            width: 100%;
+        }
+
+        .section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid #333;
+        }
+
+        #roleOutput {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .role-card {
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 5px solid transparent;
+            background: #252525;
+            transition: transform 0.2s;
+        }
+
+        .role-card:hover { transform: scale(1.03); }
+
+        .role-Mafia { border-color: var(--mafia); background: linear-gradient(to right, #2b1111, #252525); }
+        .role-Doctor { border-color: var(--doctor); background: linear-gradient(to right, #111b2b, #252525); }
+        .role-Detective { border-color: var(--detective); background: linear-gradient(to right, #2b2611, #252525); }
+        .role-Veteran { border-color: var(--veteran); background: linear-gradient(to right, #112b1b, #252525); }
+        .role-Jester { border-color: var(--jester); background: linear-gradient(to right, #2b1120, #252525); }
+        .role-Villager { border-color: var(--villager); opacity: 0.8; }
+
+        .role-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: block;
+            margin-bottom: 5px;
+            color: #bbb;
+        }
+
+        .player-name {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        input {
+            background: #111;
+            border: 1px solid #444;
+            color: white;
+            padding: 12px;
+            border-radius: 6px;
+            width: 100%;
+            margin-top: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            text-transform: uppercase;
+            margin-top: 10px;
+        }
+
+        button:hover { filter: brightness(1.2); }
+
+        .night-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        /* IMPROVED STORYTELLING BOX */
+        .story-box {
+            background: #111;
+            padding: 25px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary);
+            margin-top: 15px;
+            font-family: 'Georgia', serif;
+            line-height: 1.6;
+            color: #ccc;
+        }
+
+        .story-section-title {
+            color: var(--primary);
+            font-family: 'Segoe UI';
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .story-text { font-style: italic; font-size: 1.05rem; }
+        .intel-text { color: #aaa; font-size: 0.95rem; margin-top: 15px; }
+        .highlight-red { color: var(--mafia); font-weight: bold; }
+        .highlight-blue { color: var(--doctor); font-weight: bold; }
+        .highlight-green { color: var(--veteran); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🩸 MAFIA STORYTELLER</h1>
+
+    <div class="section">
+        <h2 style="margin-top:0">👥 Players (<span id="count">0</span>)</h2>
+        <div id="playerTags" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:15px;"></div>
+        <input id="newPlayer" placeholder="Add custom player name..." onkeydown="if(event.key==='Enter') addPlayer()">
+    </div>
+
+    <div class="section">
+        <h2>🎭 Role Distribution</h2>
+        <button onclick="assignRoles()" style="background: #444; border: 1px solid #666;">🎲 Shuffle & Prioritize Power Roles</button>
+        <div id="roleOutput"></div>
+    </div>
+
+    <div class="section">
+        <h2>🌙 Night Resolution</h2>
+        <div class="night-grid">
+            <div>
+                <label>Mafia Target</label>
+                <input id="mafiaKill" list="living" placeholder="Who are they killing?">
+            </div>
+            <div>
+                <label>Doctor Protection</label>
+                <input id="doctorSave" list="living" placeholder="Who is being healed?">
+            </div>
+            <div>
+                <label>Detective 1</label>
+                <input id="det1" list="living" placeholder="Search player...">
+            </div>
+            <div>
+                <label>Detective 2</label>
+                <input id="det2" list="living" placeholder="Search player...">
+            </div>
+            <div style="grid-column: span 2;">
+                <label>Veteran Alert (Enter Name to Alert)</label>
+                <input id="vetAlert" list="living" placeholder="Is the Veteran on alert tonight?">
+            </div>
+        </div>
+        <datalist id="living"></datalist>
+        <button onclick="resolveNight()">Generate Night Story</button>
+        
+        <div id="storyOutput" class="story-box">
+            <span class="story-text">The city sleeps in fear. Awaiting the morning news...</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    let players = [
+        "DAVE","JOHNSEN","JACO","IVAN","SAM","KAJO","AARON","BRIX",
+        "LAWRENCE","MAC","JOERVIN","TJ","SKY","ANGEL","KEITH",
+        "JULIEANE","UNICE","FRANCES","JANELLE","KIANA","JULLIANA",
+        "ERICKA","MIELLE","VIENNE","JEWEL"
+    ].map(name => ({ name, status: 'alive', role: 'Villager' }));
+
+    const powerRoles = ["Mafia","Mafia","Mafia","Mafia","Doctor","Doctor","Detective","Detective","Veteran","Jester"];
+
+    function renderPlayers() {
+        const tagBox = document.getElementById('playerTags');
+        const dl = document.getElementById('living');
+        tagBox.innerHTML = "";
+        dl.innerHTML = "";
+        document.getElementById('count').innerText = players.length;
+
+        players.forEach((p, i) => {
+            const tag = document.createElement('span');
+            tag.style.cssText = `background:#333; padding:5px 10px; border-radius:5px; font-size:12px; ${p.status === 'dead' ? 'text-decoration:line-through; opacity:0.5' : ''}`;
+            tag.innerHTML = `${p.name} <b onclick="removePlayer(${i})" style="color:red; cursor:pointer; margin-left:5px">×</b>`;
+            tagBox.appendChild(tag);
+            if(p.status === 'alive') dl.innerHTML += `<option value="${p.name}">`;
+        });
+    }
+
+    function addPlayer() {
+        const val = document.getElementById('newPlayer').value.trim().toUpperCase();
+        if(val) {
+            players.push({ name: val, status: 'alive', role: 'Villager' });
+            document.getElementById('newPlayer').value = "";
+            renderPlayers();
+        }
+    }
+
+    function removePlayer(i) {
+        players.splice(i, 1);
+        renderPlayers();
+    }
+
+    function assignRoles() {
+        if (players.length < powerRoles.length) return alert("Add more players!");
+        players.forEach(p => p.role = 'Villager');
+        let pool = [...players].sort(() => Math.random() - 0.5);
+        pool.sort(() => Math.random() - 0.5);
+        for (let i = 0; i < powerRoles.length; i++) {
+            players.find(p => p.name === pool[i].name).role = powerRoles[i];
+        }
+        const order = {"Mafia":1, "Doctor":2, "Detective":3, "Veteran":4, "Jester":5, "Villager":6};
+        let sortedPlayers = [...players].sort((a,b) => order[a.role] - order[b.role]);
+        const output = document.getElementById('roleOutput');
+        output.innerHTML = "";
+        sortedPlayers.forEach(p => {
+            output.innerHTML += `<div class="role-card role-${p.role}"><span class="role-label">${p.role}</span><span class="player-name">${p.name}</span></div>`;
+        });
+    }
+
+    function resolveNight() {
+        const mKill = document.getElementById('mafiaKill').value.toUpperCase();
+        const dSave = document.getElementById('doctorSave').value.toUpperCase();
+        const vAlert = document.getElementById('vetAlert').value.toUpperCase();
+        const det1 = document.getElementById('det1').value.toUpperCase();
+        const det2 = document.getElementById('det2').value.toUpperCase();
+
+        let news = "";
+        let deathIntel = "It was a quiet night. No one fell.";
+
+        // --- Mafia & Vet & Doc Logic ---
+        if (vAlert && mKill === vAlert) {
+            const attackers = players.filter(p => p.role === 'Mafia' && p.status === 'alive');
+            if(attackers.length) {
+                const victim = attackers[Math.floor(Math.random()*attackers.length)];
+                victim.status = 'dead';
+                news = `The Mafia kicked in the wrong door. The Veteran was waiting. <span class="highlight-red">${victim.name}</span> (Mafia) was cut down in the crossfire.`;
+                deathIntel = `One body found: ${victim.name}.`;
+            }
+        } else if (mKill) {
+            if (mKill === dSave) {
+                news = `A hit was attempted on <span class="highlight-blue">${mKill}</span>, but a shadowy figure in a white coat arrived just in time to stabilize them. No blood was spilled tonight.`;
+                deathIntel = `The city wakes up intact.`;
+            } else {
+                const victim = players.find(p => p.name === mKill);
+                if(victim) {
+                    victim.status = 'dead';
+                    news = `The sun rises to a grim discovery. <span class="highlight-red">${mKill}</span> was found silenced in a dark alleyway. The Syndicate sends its regards.`;
+                    deathIntel = `One body found: ${mKill}.`;
+                }
+            }
+        } else {
+            news = "The Mafia stayed their hand tonight. A strange, heavy silence hangs over the city.";
+        }
+
+        // --- Detective Intel Logic ---
+        let intelReport = [];
+        [det1, det2].forEach(name => {
+            const p = players.find(p => p.name === name);
+            if(p) {
+                const isMafia = p.role === 'Mafia';
+                const desc = isMafia ? 
+                    `has been seen hanging around some shady figures late at night.` : 
+                    `keeps to themselves and doesn't seem involved in anything strange.`;
+                intelReport.push(`• It appears that <b>${name}</b> ${desc} (${isMafia ? ' Mafia' : ' Not Mafia'})`);
+              }
+        });
+
+
+        // --- Final Output Render ---
+        document.getElementById('storyOutput').innerHTML = `
+            <span class="story-section-title">The Morning News</span>
+            <div class="story-text">"${news}"</div>
+            <br>
+            <span class="story-section-title">Daily News</span>
+            <div class="intel-text">
+                <b>Casualties:</b> ${deathIntel}<br><br>
+                ${intelReport.length ? intelReport.join('<br>') : 'No new leads from the precinct.'}
+            </div>
+        `;
+        renderPlayers();
+    }
+
+    renderPlayers();
+</script>
+
+</body>
+</html>
